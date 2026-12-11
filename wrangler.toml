@@ -8,5 +8,5 @@ enabled = true
 [[ d1_databases ]]
 binding = "DB"
 database_name = "vlfs-helper-db"
-database_id = "REPLACE_WITH_D1_DATABASE_ID"
+database_id = "90dd9e72-fb7a-4591-9a50-706690de5d36"
 migrations_dir = "migrations"
