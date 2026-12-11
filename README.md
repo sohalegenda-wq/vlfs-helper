@@ -3,10 +3,11 @@
 Русскоязычный Telegram-бот для модерации групп. Развёртывание: Cloudflare Workers + D1.
 
 ## Возможности первой версии
-- Команды с `/`: `/help`, `/ban`, `/unban`, `/mute`, `/unmute`, `/warn`, `/warnings`, `/unwarn`, `/kick`, `/purge`, `/userinfo`.
+- Команды с `/`: `/help`, `/ban`, `/unban`, `/mute`, `/unmute`, `/warn`, `/warnings`, `/unwarn`, `/kick`, `/purge`, `/userinfo`, `/promote`, `/demote`, `/admins`.
 - Поддерживаются и slash-команды (`/mute`), и русские текстовые алиасы (`Мут`, `Бан`, `Варн`, `Кик`, `Размут`, `Разбан`). Команды можно писать ответом на сообщение нарушителя или с аргументом `@username` / числовым Telegram ID.
 - Бот запоминает username и ID участников, когда видит их сообщения. Telegram Bot API не предоставляет универсального метода поиска произвольного участника группы по username: для надёжной модерации используйте reply или ID, либо ранее замеченный username.
-- Проверка прав: команду могут выполнять только администраторы группы; права самого бота проверяются Telegram при выполнении действия.
+- Роли VLFS Helper отдельны от ролей Telegram: главный владелец `8704961764` имеет доступ во всех чатах; в каждом чате можно назначать локальных админов через `/promote` и снимать через `/demote`.
+- Права самого бота проверяются Telegram при выполнении действия; для реального бана/мута/удаления бот должен быть администратором группы.
 - Предупреждения и известные участники сохраняются в D1.
 
 ## Команды
@@ -22,6 +23,9 @@
 - `/kick @username [причина]` — исключить (пользователь сможет вернуться по ссылке).
 - `/purge [количество]` — удалить до 100 сообщений, включая команду.
 - `/userinfo @username` — известная боту информация об участнике.
+- `/promote` — назначить админа VLFS Helper (ответом на сообщение или ID).
+- `/demote` — снять роль админа VLFS Helper.
+- `/admins` — список админов VLFS Helper в чате.
 
 Для целевого пользователя можно вместо аргумента ответить командой на его сообщение.
 
@@ -36,7 +40,7 @@ npx wrangler secret put WEBHOOK_SECRET
 npx wrangler deploy
 ```
 
-После деплоя установите webhook:
+Webhook уже развёрнут: `https://vlfs-helper.damal-mas123456789.workers.dev/webhook`. После добавления `BOT_TOKEN` установите webhook:
 ```bash
 curl -X POST "https://api.telegram.org/bot$BOT_TOKEN/setWebhook" \
   -d "url=https://YOUR-WORKER.workers.dev/webhook" \
@@ -47,7 +51,7 @@ curl -X POST "https://api.telegram.org/bot$BOT_TOKEN/setWebhook" \
 
 ## Переменные и секреты
 - `BOT_TOKEN` — секрет Telegram-бота.
-- `WEBHOOK_SECRET` — случайная строка для проверки заголовка Telegram webhook.
+- `WEBHOOK_SECRET` — уже создан в Cloudflare как secret; его значение нужно передать Telegram при установке webhook.
 - `DB` — binding Cloudflare D1 (настраивается в wrangler.toml).
 
 Не коммитьте токен бота в репозиторий.
