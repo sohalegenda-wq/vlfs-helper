@@ -61,9 +61,15 @@ async function handleMessage(message, env) {
   if (!message.text) return;
 
   const text = message.text.trim();
-  if (!text.startsWith("/")) return;
   const parts = text.split(/\s+/);
-  const command = parts[0].split("@")[0].toLowerCase();
+  const rawCommand = parts[0].split("@")[0].toLowerCase();
+  const aliases = {
+    "бан": "/ban", "разбан": "/unban", "мут": "/mute", "размут": "/unmute",
+    "варн": "/warn", "варны": "/warnings", "снятьварн": "/unwarn",
+    "кик": "/kick", "очистить": "/purge", "инфо": "/userinfo", "помощь": "/help"
+  };
+  if (!rawCommand.startsWith("/") && !aliases[rawCommand]) return;
+  const command = aliases[rawCommand] || rawCommand;
   const args = parts.slice(1);
   const chatId = String(chat.id);
 
