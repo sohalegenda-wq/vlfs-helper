@@ -1,6 +1,6 @@
 name = "vlfs-helper"
 main = "src/index.js"
-compatibility_date = "2026-12-12"
+compatibility_date = "2025-11-01"
 
 [ observability ]
 enabled = true
