@@ -87,15 +87,15 @@ async function handleMessage(message, env) {
     }
     if (command === "/admins") {
       const rows = await env.DB.prepare("SELECT user_id,created_at FROM chat_admins WHERE chat_id=? ORDER BY created_at ASC").bind(chatId).all();
-      const list = (rows.results || []).map((x, i) => `${i + 1}. ID ${x.user_id}`).join("\\n");
-      return reply(env, chat.id, "👮 Админы VLFS Helper в этом чате:\\n" + (list || "Пока никого нет.") + `\\n\\nГлавный владелец: ${OWNER_ID}`, message.message_id);
+      const list = (rows.results || []).map((x, i) => `${i + 1}. ID ${x.user_id}`).join("\n");
+      return reply(env, chat.id, "👮 Админы VLFS Helper в этом чате:\n" + (list || "Пока никого нет.") + `\n\nГлавный владелец: ${OWNER_ID}`, message.message_id);
     }
     const roleTarget = await resolveTarget(env, message, args[0]);
     if (!roleTarget) return usage(env, message, command + " (ответом на сообщение | @username | user_id)");
     if (String(roleTarget.id) === OWNER_ID) return reply(env, chat.id, "Этот пользователь — главный владелец. Его роль нельзя изменить.", message.message_id);
     if (command === "/promote") {
       await env.DB.prepare("INSERT OR IGNORE INTO chat_admins (chat_id,user_id,added_by) VALUES (?,?,?)").bind(chatId, String(roleTarget.id), String(from.id)).run();
-      return reply(env, chat.id, `✅ ${mention(roleTarget)} назначен администратором VLFS Helper в этом чате.\\nДля снятия роли: /demote ${roleTarget.id}`, message.message_id);
+      return reply(env, chat.id, `✅ ${mention(roleTarget)} назначен администратором VLFS Helper в этом чате.\nДля снятия роли: /demote ${roleTarget.id}`, message.message_id);
     }
     const removed = await env.DB.prepare("DELETE FROM chat_admins WHERE chat_id=? AND user_id=?").bind(chatId, String(roleTarget.id)).run();
     return reply(env, chat.id, removed.meta.changes ? `➖ С пользователя ${mention(roleTarget)} снята роль админа VLFS Helper.` : "У этого пользователя нет роли админа VLFS Helper.", message.message_id);
