@@ -92,9 +92,9 @@ async function handleMessage(message, env) {
 
   if (command === "/mute") {
     if (!target) return usage(env, message, "/mute (reply | @username | user_id) [10м|2ч|1д] [причина]");
-    const duration = parseDuration(args[target.consumed] || "1ч");
-    if (!duration) return usage(env, message, "⏱ Формат времени: 30м, 2ч или 1д.");
-    const muteReason = args.slice(target.consumed + (isDuration(args[target.consumed]) ? 1 : 0)).join(" ") || "Причина не указана";
+    const suppliedDuration = args[target.consumed];
+    const duration = isDuration(suppliedDuration) ? parseDuration(suppliedDuration) : 3600;
+    const muteReason = args.slice(target.consumed + (isDuration(suppliedDuration) ? 1 : 0)).join(" ") || "Причина не указана";
     const until = Math.floor(Date.now() / 1000) + duration;
     await tg(env, "restrictChatMember", {
       chat_id: chat.id,
