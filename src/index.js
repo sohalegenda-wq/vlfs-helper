@@ -217,7 +217,7 @@ function formatDuration(seconds) {
   return `${seconds / 60} мин.`;
 }
 function mention(user) {
-  return user.username ? "@" + user.username : `<a href="tg://user?id=${user.id}">${escapeHtml(user.first_name || String(user.id))}</a>`;
+  return user.username ? "@" + user.username : (user.first_name || String(user.id)) + " (ID: " + user.id + ")";
 }
 function escapeHtml(value) { return String(value).replace(/[&<>"]/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c])); }
 async function usage(env, message, text) { return reply(env, message.chat.id, "Использование: " + text, message.message_id); }
