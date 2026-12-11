@@ -4,6 +4,42 @@ const OWNER_ID = "8704961764";
 export default {
   async fetch(request, env) {
     const url = new URL(request.url);
+    if (request.method === "GET" && url.pathname === "/setup") {
+      if (!env.BOT_TOKEN || !env.WEBHOOK_SECRET || url.searchParams.get("key") !== env.WEBHOOK_SECRET) {
+        return new Response("Unauthorized", { status: 401 });
+      }
+      try {
+        const webhook = await fetch(`${API}/bot${env.BOT_TOKEN}/setWebhook`, {
+          method: "POST",
+          headers: { "content-type": "application/json" },
+          body: JSON.stringify({
+            url: "https://vlfs-helper.damal-mas123456789.workers.dev/webhook",
+            secret_token: env.WEBHOOK_SECRET,
+            allowed_updates: ["message"]
+          })
+        });
+        const webhookResult = await webhook.json();
+        if (!webhookResult.ok) return Response.json(webhookResult, { status: 502 });
+        const commands = [
+          ["start","Запустить бота"],["help","Список команд"],
+          ["ban","Забанить участника"],["unban","Разбанить по ID"],
+          ["mute","Выдать мут"],["unmute","Снять мут"],["warn","Выдать предупреждение"],
+          ["warnings","Список предупреждений"],["unwarn","Снять предупреждение"],
+          ["kick","Исключить участника"],["purge","Удалить сообщения"],
+          ["userinfo","Информация об участнике"],["promote","Назначить админа VLFS Helper"],
+          ["demote","Снять роль админа VLFS Helper"],["admins","Список админов"]
+        ].map(([command, description]) => ({ command, description }));
+        const menu = await fetch(`${API}/bot${env.BOT_TOKEN}/setMyCommands`, {
+          method: "POST",
+          headers: { "content-type": "application/json" },
+          body: JSON.stringify({ commands })
+        });
+        const menuResult = await menu.json();
+        return Response.json({ webhook: webhookResult, commands: menuResult });
+      } catch (error) {
+        return Response.json({ ok: false, error: String(error) }, { status: 502 });
+      }
+    }
     if (request.method === "GET" && url.pathname === "/") {
       return new Response("VLFS Helper is running.", { status: 200 });
     }
