@@ -17,3 +17,11 @@ CREATE TABLE IF NOT EXISTS warnings (
   created_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP
 );
 CREATE INDEX IF NOT EXISTS idx_warnings_target ON warnings(chat_id, user_id, id);
+
+CREATE TABLE IF NOT EXISTS chat_admins (
+  chat_id TEXT NOT NULL,
+  user_id TEXT NOT NULL,
+  added_by TEXT NOT NULL,
+  created_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  PRIMARY KEY (chat_id, user_id)
+);
