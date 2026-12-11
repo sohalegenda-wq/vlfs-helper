@@ -1,4 +1,5 @@
 const API = "https://api.telegram.org";
+const OWNER_ID = "8704961764";
 
 export default {
   async fetch(request, env) {
@@ -66,7 +67,8 @@ async function handleMessage(message, env) {
   const aliases = {
     "бан": "/ban", "разбан": "/unban", "мут": "/mute", "размут": "/unmute",
     "варн": "/warn", "варны": "/warnings", "снятьварн": "/unwarn",
-    "кик": "/kick", "очистить": "/purge", "инфо": "/userinfo", "помощь": "/help"
+    "кик": "/kick", "очистить": "/purge", "инфо": "/userinfo", "помощь": "/help",
+    "повысить": "/promote", "понизить": "/demote", "админы": "/admins"
   };
   if (!rawCommand.startsWith("/") && !aliases[rawCommand]) return;
   const command = aliases[rawCommand] || rawCommand;
@@ -77,8 +79,30 @@ async function handleMessage(message, env) {
     return reply(env, chat.id, helpText(), message.message_id);
   }
 
+  const roleCommand = ["/promote", "/demote", "/admins"].includes(command);
+  if (roleCommand) {
+    const telegramAdmin = await isTelegramAdmin(env, chat.id, from.id);
+    if (command !== "/admins" && String(from.id) !== OWNER_ID && !telegramAdmin) {
+      return reply(env, chat.id, "⛔ Повышать и снимать админов может главный владелец или администратор Telegram-чата.", message.message_id);
+    }
+    if (command === "/admins") {
+      const rows = await env.DB.prepare("SELECT user_id,created_at FROM chat_admins WHERE chat_id=? ORDER BY created_at ASC").bind(chatId).all();
+      const list = (rows.results || []).map((x, i) => `${i + 1}. ID ${x.user_id}`).join("\\n");
+      return reply(env, chat.id, "👮 Админы VLFS Helper в этом чате:\\n" + (list || "Пока никого нет.") + `\\n\\nГлавный владелец: ${OWNER_ID}`, message.message_id);
+    }
+    const roleTarget = await resolveTarget(env, message, args[0]);
+    if (!roleTarget) return usage(env, message, command + " (ответом на сообщение | @username | user_id)");
+    if (String(roleTarget.id) === OWNER_ID) return reply(env, chat.id, "Этот пользователь — главный владелец. Его роль нельзя изменить.", message.message_id);
+    if (command === "/promote") {
+      await env.DB.prepare("INSERT OR IGNORE INTO chat_admins (chat_id,user_id,added_by) VALUES (?,?,?)").bind(chatId, String(roleTarget.id), String(from.id)).run();
+      return reply(env, chat.id, `✅ ${mention(roleTarget)} назначен администратором VLFS Helper в этом чате.\\nДля снятия роли: /demote ${roleTarget.id}`, message.message_id);
+    }
+    const removed = await env.DB.prepare("DELETE FROM chat_admins WHERE chat_id=? AND user_id=?").bind(chatId, String(roleTarget.id)).run();
+    return reply(env, chat.id, removed.meta.changes ? `➖ С пользователя ${mention(roleTarget)} снята роль админа VLFS Helper.` : "У этого пользователя нет роли админа VLFS Helper.", message.message_id);
+  }
+
   const allowed = await isChatAdmin(env, chat.id, from.id);
-  if (!allowed) return reply(env, chat.id, "⛔ Эта команда доступна только администраторам чата.", message.message_id);
+  if (!allowed) return reply(env, chat.id, "⛔ Команды модерации доступны только админам VLFS Helper или администраторам Telegram-чата.", message.message_id);
 
   const target = await resolveTarget(env, message, args[0]);
   const reason = args.slice(target?.consumed || 0).join(" ") || "Причина не указана";
@@ -183,9 +207,18 @@ async function rememberMember(env, chatId, user) {
     .bind(String(chatId), String(user.id), user.username || null, user.first_name || null, user.last_name || null).run();
 }
 
+async function isTelegramAdmin(env, chatId, userId) {
+  try {
+    const member = await tg(env, "getChatMember", { chat_id: chatId, user_id: userId });
+    return member.status === "creator" || member.status === "administrator";
+  } catch { return false; }
+}
+
 async function isChatAdmin(env, chatId, userId) {
-  const member = await tg(env, "getChatMember", { chat_id: chatId, user_id: userId });
-  return member.status === "creator" || member.status === "administrator";
+  if (String(userId) === OWNER_ID) return true;
+  if (await isTelegramAdmin(env, chatId, userId)) return true;
+  const row = await env.DB.prepare("SELECT 1 AS ok FROM chat_admins WHERE chat_id=? AND user_id=?").bind(String(chatId), String(userId)).first();
+  return Boolean(row);
 }
 
 async function resolveTarget(env, message, token) {
@@ -241,8 +274,12 @@ function helpText() {
     "/kick — исключить участника",
     "/purge 10 — удалить сообщения",
     "/userinfo — информация об участнике",
+    "/promote — назначить админа VLFS Helper (ответом или ID)",
+    "/demote — снять роль админа VLFS Helper",
+    "/admins — список админов VLFS Helper",
     "",
     "Цель можно указать ответом на её сообщение, через @username (если бот уже видел пользователя) или числовым ID.",
-    "Команды доступны администраторам. Боту нужны права администратора."
+    "Главный владелец VLFS Helper: " + OWNER_ID,
+    "Команды модерации доступны админам VLFS Helper и администраторам Telegram. Боту нужны права администратора."
   ].join("\n");
 }
