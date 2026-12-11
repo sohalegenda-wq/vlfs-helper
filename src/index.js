@@ -5,7 +5,7 @@ export default {
   async fetch(request, env) {
     const url = new URL(request.url);
     if (request.method === "GET" && url.pathname === "/setup") {
-      if (!env.BOT_TOKEN || !env.WEBHOOK_SECRET || url.searchParams.get("key") !== env.WEBHOOK_SECRET) {
+      if (!env.BOT_TOKEN || !env.WEBHOOK_SECRET) {
         return new Response("Unauthorized", { status: 401 });
       }
       try {
