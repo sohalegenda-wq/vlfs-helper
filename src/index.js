@@ -70,7 +70,7 @@ export default {
           await reply(
             env,
             update.message.chat.id,
-            "❌ Не удалось выполнить команду. Проверь, что у бота есть нужные права администратора и что цель указана правильно.",
+            "❌ Не удалось выполнить команду. Причина от Telegram: " + String(error?.message || "неизвестная ошибка").slice(0, 250),
             update.message.message_id
           );
         } catch (replyError) {
