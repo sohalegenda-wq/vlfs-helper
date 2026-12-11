@@ -65,6 +65,18 @@ export default {
       return Response.json({ ok: true });
     } catch (error) {
       console.error("Update handling failed:", error?.stack || error);
+      if (update?.message?.chat?.id) {
+        try {
+          await reply(
+            env,
+            update.message.chat.id,
+            "❌ Не удалось выполнить команду. Проверь, что у бота есть нужные права администратора и что цель указана правильно.",
+            update.message.message_id
+          );
+        } catch (replyError) {
+          console.error("Could not send error message:", replyError?.stack || replyError);
+        }
+      }
       return Response.json({ ok: true });
     }
   }
